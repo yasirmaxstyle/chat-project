@@ -1,0 +1,150 @@
+import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import { toast } from 'sonner';
+import type {
+  User,
+  ChatMessage,
+  Conversation,
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  SendMessageRequest,
+  PaginatedResponse,
+  ApiError,
+} from '@/types';
+
+class ApiClient {
+  private client: AxiosInstance;
+  private accessToken: string | null = null;
+
+  constructor() {
+    this.client = axios.create({
+      baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+      timeout: 10000,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    this.setupInterceptors();
+  }
+
+  private setupInterceptors() {
+    // Request interceptor to add auth token
+    this.client.interceptors.request.use(
+      (config) => {
+        if (this.accessToken) {
+          config.headers.Authorization = `Bearer ${this.accessToken}`;
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    // Response interceptor for token refresh
+    this.client.interceptors.response.use(
+      (response) => response,
+      async (error) => {
+        const originalRequest = error.config;
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          originalRequest._retry = true;
+
+          try {
+            const refreshResponse = await this.refreshToken();
+            this.setAccessToken(refreshResponse.data.accessToken);
+            originalRequest.headers.Authorization = `Bearer ${this.accessToken}`;
+            return this.client(originalRequest);
+          } catch (refreshError) {
+            this.clearTokens();
+            window.location.href = '/login';
+            return Promise.reject(refreshError);
+          }
+        }
+
+        // Handle API errors
+        const apiError: ApiError = {
+          message: error.response?.data?.message || 'An error occurred',
+          code: error.response?.data?.code,
+          details: error.response?.data?.details,
+        };
+
+        toast.error(apiError.message);
+        return Promise.reject(apiError);
+      }
+    );
+  }
+
+  setAccessToken(token: string) {
+    this.accessToken = token;
+  }
+
+  clearTokens() {
+    this.accessToken = null;
+  }
+
+  // Auth endpoints
+  async login(data: LoginRequest): Promise<AxiosResponse<{ user: User; accessToken: string }>> {
+    const response = await this.client.post('/auth/login', data);
+    this.setAccessToken(response.data.accessToken);
+    return response;
+  }
+
+  async register(data: RegisterRequest): Promise<AxiosResponse<{ user: User; accessToken: string }>> {
+    const response = await this.client.post('/auth/register', data);
+    this.setAccessToken(response.data.accessToken);
+    return response;
+  }
+
+  async refreshToken(): Promise<AxiosResponse<{ accessToken: string }>> {
+    return this.client.post('/auth/refresh');
+  }
+
+  async logout(): Promise<AxiosResponse<void>> {
+    const response = await this.client.post('/auth/logout');
+    this.clearTokens();
+    return response;
+  }
+
+  async getMe(): Promise<AxiosResponse<User>> {
+    return this.client.get('/me');
+  }
+
+  // Profile endpoints
+  async updateProfile(data: UpdateProfileRequest): Promise<AxiosResponse<User>> {
+    return this.client.patch('/me', data);
+  }
+
+  async uploadAvatar(file: File): Promise<AxiosResponse<{ url: string }>> {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    
+    return this.client.post('/me/avatar', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  }
+
+  // Chat endpoints
+  async getMessages(
+    peerId: string,
+    page = 1,
+    limit = 20
+  ): Promise<AxiosResponse<PaginatedResponse<ChatMessage>>> {
+    return this.client.get(`/messages?peerId=${peerId}&page=${page}&limit=${limit}`);
+  }
+
+  async sendMessage(data: SendMessageRequest): Promise<AxiosResponse<ChatMessage>> {
+    return this.client.post('/messages', data);
+  }
+
+  async getConversations(): Promise<AxiosResponse<Conversation[]>> {
+    return this.client.get('/conversations');
+  }
+
+  async markMessagesAsRead(peerId: string): Promise<AxiosResponse<void>> {
+    return this.client.patch(`/messages/read/${peerId}`);
+  }
+}
+
+export const apiClient = new ApiClient();
