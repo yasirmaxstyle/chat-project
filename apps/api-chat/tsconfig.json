@@ -1,0 +1,43 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "lib": [
+      "ES2020"
+    ],
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "alwaysStrict": true,
+    "incremental": true,
+    "paths": {
+      "@app/dto/*": [
+        "../../libs/dto/dist/*"
+      ],
+      "@app/dto": [
+        "../../libs/dto/dist/index.js"
+      ],
+      "@app/types/*": [
+        "../../libs/types/dist/*"
+      ],
+      "@app/types": [
+        "../../libs/types/dist/index.js"
+      ]
+    },
+  },
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test"
+  ],
+  // "references": [
+  //   {
+  //     "path": "../../libs/dto",
+  //   }
+  // ],
+}
