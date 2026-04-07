@@ -15,15 +15,21 @@ import type {
 class ApiClient {
   private client: AxiosInstance;
   private accessToken: string | null = null;
+  // Added: A property to hold the Auth API Base URL
+  private authBaseURL: string;
 
   constructor() {
+    // Standard API base URL
     this.client = axios.create({
-      baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001',
+      baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || '/api',
       timeout: 10000,
       headers: {
         'Content-Type': 'application/json',
       },
     });
+
+    // Added: Initialize the Auth base URL
+    this.authBaseURL = process.env.NEXT_PUBLIC_API_AUTH || 'https://techtest.youapp.ai';
 
     this.setupInterceptors();
   }
@@ -82,28 +88,40 @@ class ApiClient {
     this.accessToken = null;
   }
 
-  // Auth endpoints
+  // --- Auth endpoints (Updated with custom baseURL) ---
+
   async login(data: LoginRequest): Promise<AxiosResponse<{ user: User; accessToken: string }>> {
-    const response = await this.client.post('/auth/login', data);
+    const response = await this.client.post('/api/login', data, {
+      baseURL: this.authBaseURL, // Overrides the default base URL
+    });
     this.setAccessToken(response.data.accessToken);
     return response;
   }
 
   async register(data: RegisterRequest): Promise<AxiosResponse<{ user: User; accessToken: string }>> {
-    const response = await this.client.post('/auth/register', data);
+    const response = await this.client.post('/api/register', data, {
+      baseURL: this.authBaseURL,
+    });
     this.setAccessToken(response.data.accessToken);
     return response;
   }
 
   async refreshToken(): Promise<AxiosResponse<{ accessToken: string }>> {
-    return this.client.post('/auth/refresh');
+    // Note: passing undefined for the data argument since we only want to pass config
+    return this.client.post('/auth/refresh', undefined, {
+      baseURL: this.authBaseURL,
+    });
   }
 
   async logout(): Promise<AxiosResponse<void>> {
-    const response = await this.client.post('/auth/logout');
+    const response = await this.client.post('/auth/logout', undefined, {
+      baseURL: this.authBaseURL,
+    });
     this.clearTokens();
     return response;
   }
+
+  // --- Regular endpoints (Use default baseURL) ---
 
   async getMe(): Promise<AxiosResponse<User>> {
     return this.client.get('/me');

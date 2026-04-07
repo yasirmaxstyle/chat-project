@@ -106,6 +106,24 @@ services:
       - mongodb
       - rabbitmq
 
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: api-gateway
+    container_name: api-gateway
+    restart: unless-stopped
+    ports:
+      - "4000:4000" # Expose the gateway to the host
+    env_file: .env
+    networks:
+      - app-network
+    depends_on:
+      - api-auth
+      - api-chat
+      - ws-gateway
+
   # Web Frontend (Next.js)
   web:
     build:
@@ -121,9 +139,10 @@ services:
     networks:
       - app-network
     depends_on:
-      - api-auth
-      - api-chat
-      - ws-gateway
+      # - api-auth
+      # - api-chat
+      # - ws-gateway
+      - api-gateway
 
 volumes:
   mongodb_data:
