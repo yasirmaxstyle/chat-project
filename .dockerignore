@@ -1,0 +1,9 @@
+node_modules
+.git
+.turbo
+dist
+.next
+.vscode
+.idea
+*.log
+coverage

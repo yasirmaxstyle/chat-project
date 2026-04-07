@@ -1,0 +1,136 @@
+services:
+  # MongoDB
+  mongodb:
+    image: mongo:6-jammy
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongodb_data:/data/db
+      - ./scipts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - app-network
+
+  # RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./docker/rabbitmq:/etc/rabbitmq/conf.d
+    networks:
+      - app-network
+
+  # Redis (optional for session storage)
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+  # API Auth Microservice
+  api-auth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: api-auth
+    container_name: api-auth
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - app-network
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  # API Chat Microservice
+  api-chat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: api-chat
+    container_name: api-chat
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - app-network
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  # WebSocket Gateway
+  ws-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: ws-gateway
+    container_name: ws-gateway
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - app-network
+    depends_on:
+      - mongodb
+      - rabbitmq
+      - redis
+
+  # Chat Worker
+  worker-chat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: worker-chat
+    container_name: worker-chat
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - app-network
+    depends_on:
+      - mongodb
+      - rabbitmq
+
+  # Web Frontend (Next.js)
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: web
+    container_name: web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    networks:
+      - app-network
+    depends_on:
+      - api-auth
+      - api-chat
+      - ws-gateway
+
+volumes:
+  mongodb_data:
+  rabbitmq_data:
+  redis_data:
+
+
+networks:
+  app-network:
+    driver: bridge

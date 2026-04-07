@@ -4,9 +4,10 @@ import { PassportModule } from "@nestjs/passport";
 import { MongooseModule } from "@nestjs/mongoose";
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
-import { User, UserSchema } from "./user/schemas/user.schema";
+import { User, UserSchema } from "../users/schemas/users.schema";
 import { JwtStrategy } from "./strategies/jwt.strategy";
 import { LocalStrategy } from "./strategies/local.strategy";
+import { UsersModule } from "../users/users.module";
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { LocalStrategy } from "./strategies/local.strategy";
       signOptions: { expiresIn: '24h' },
     }),
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    UsersModule,
   ],
   providers: [AuthService, LocalStrategy, JwtStrategy],
   controllers: [AuthController],

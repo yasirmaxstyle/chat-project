@@ -9,11 +9,11 @@ import {
   HttpCode,
   HttpStatus
 } from "@nestjs/common";
-import { RegisterDto } from "./dto/register.dto";
+import { RegisterDto } from "../dto/register.dto";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { LocalAuthGuard } from "./guards/local-auth.guard";
-import { RequestWithUser } from "./interfaces/request-with-user.interface";
+import { RequestWithUser } from "../interfaces/request-with-user.interface";
 
 @Controller('auth')
 export class AuthController {

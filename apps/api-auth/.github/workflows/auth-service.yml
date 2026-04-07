@@ -1,0 +1,72 @@
+name: Auth Service CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+    paths: ['apps/api-auth/**', 'libs/**']
+  pull_request:
+    branches: [main]
+    paths: ['apps/api-auth/**', 'libs/**']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Run linting
+      run: npm run lint:auth
+    
+    - name: Run unit tests
+      run: npm run test:auth
+      env:
+        DATABASE_URL: mongodb://localhost:27017/youapp-test
+    
+    - name: Run e2e tests
+      run: npm run test:e2e:auth
+      env:
+        DATABASE_URL: mongodb://localhost:27017/youapp-test
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Build application
+      run: npm run build:auth
+    
+    - name: Build Docker image
+      run: docker build -f apps/api-auth/Dockerfile -t youapp/auth-service:${{ github.sha }} .
+    
+    - name: Push to registry
+      if: github.ref == 'refs/heads/main'
+      run: |
+        docker tag youapp/auth-service:${{ github.sha }} youapp/auth-service:latest
+        # Add docker registry push commands here

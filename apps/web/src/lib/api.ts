@@ -18,7 +18,7 @@ class ApiClient {
 
   constructor() {
     this.client = axios.create({
-      baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+      baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001',
       timeout: 10000,
       headers: {
         'Content-Type': 'application/json',
@@ -117,7 +117,7 @@ class ApiClient {
   async uploadAvatar(file: File): Promise<AxiosResponse<{ url: string }>> {
     const formData = new FormData();
     formData.append('avatar', file);
-    
+
     return this.client.post('/me/avatar', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',

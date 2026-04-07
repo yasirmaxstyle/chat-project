@@ -3,36 +3,22 @@ import { InjectModel } from "@nestjs/mongoose";
 import { JwtService } from "@nestjs/jwt";
 import { Model } from "mongoose";
 import * as bcrypt from "bcryptjs";
-import { User, UserDocument } from "./user/schemas/user.schema";
-import { RegisterDto } from "./dto/register.dto";
-import { JwtPayload } from "./interfaces/jwt-payload.interface";
+import { User, UserDocument } from "../users/schemas/users.schema";
+import { RegisterDto } from "../dto/register.dto";
+import { JwtPayload } from "../interfaces/jwt-payload.interface";
+import { UsersService } from "../users/users.service";
 
 
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    // @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    private readonly userService: UsersService,
     private readonly jwtService: JwtService,
   ) { }
 
   async register(registerDto: RegisterDto) {
-    const { email, password, username } = registerDto;
-
-    const existingUser = await this.userModel.findOne({ email });
-    if (existingUser) {
-      throw new ConflictException('User with this email already exists.');
-    }
-
-    const saltRounds = 12;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-    const user = new this.userModel({
-      email,
-      password: hashedPassword,
-      username,
-    });
-
-    await user.save();
+    const user = await this.userService.create(registerDto);
 
     return {
       message: "User registered successfully",
@@ -62,7 +48,7 @@ export class AuthService {
   }
 
   async validateUser(email: string, password: string): Promise<any> {
-    const user = await this.userModel.findOne({ email })
+    const user = await this.userService.findByEmail(email)
 
     if (user && await bcrypt.compare(password, user.password)) {
       const { password, ...result } = user.toObject();
@@ -72,14 +58,10 @@ export class AuthService {
     return null;
   }
 
-  async findById(id: string): Promise<User> {
-    return this.userModel.findById(id).select('-password');
-  }
-
   async validateToken(token: string): Promise<User> {
     try {
       const payload = this.jwtService.verify(token);
-      const user = await this.findById(payload.sub);
+      const user = await this.userService.findById(payload.sub);
 
       if (!user?.isActive) {
         throw new UnauthorizedException("invalid token");

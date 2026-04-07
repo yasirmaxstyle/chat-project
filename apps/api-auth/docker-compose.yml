@@ -1,0 +1,32 @@
+services:
+  auth-service:
+    build:
+      context: ../../
+      dockerfile: apps/api-auth/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=mongodb://mongodb:27017/youapp
+      - JWT_SECRET=dev-secret-change-in-production
+      - REFRESH_JWT_SECRET=dev-refresh-secret
+    depends_on:
+      - mongodb
+    networks:
+      - youapp-network
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - youapp-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  youapp-network:
+    driver: bridge

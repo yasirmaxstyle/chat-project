@@ -1,0 +1,27 @@
+{
+  "name": "@app/types",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/**/*.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./database": "./dist/database/index.js",
+    "./api": "./dist/api/index.js",
+    "./auth": "./dist/auth/index.js",
+    "./websocket": "./dist/websocket/index.js"
+  },
+  "dependencies": {
+    "bson": "^7.2.0"
+  }
+}

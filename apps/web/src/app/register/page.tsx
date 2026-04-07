@@ -15,8 +15,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 
 const registerSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
+  username: z.string().min(2, 'Username must be at least 2 characters'),
+  email: z.email('Please enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -43,7 +43,7 @@ export default function RegisterPage() {
   const onSubmit = async (data: RegisterForm) => {
     try {
       await registerUser({
-        name: data.name,
+        username: data.username,
         email: data.email,
         password: data.password,
       });
@@ -70,15 +70,15 @@ export default function RegisterPage() {
               <div className="relative">
                 <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="name"
+                  id="username"
                   type="text"
                   placeholder="Enter your full name"
                   className="pl-10"
-                  {...register('name')}
+                  {...register('username')}
                 />
               </div>
-              {errors.name && (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
+              {errors.username && (
+                <p className="text-sm text-destructive">{errors.username.message}</p>
               )}
             </div>
 

@@ -45,11 +45,11 @@ export interface LoginRequest {
 export interface RegisterRequest {
   email: string;
   password: string;
-  name: string;
+  username: string;
 }
 
 export interface UpdateProfileRequest {
-  name?: string;
+  username?: string;
   birthday?: string;
   gender?: 'male' | 'female' | 'other';
   height?: number;

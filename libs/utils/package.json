@@ -1,0 +1,41 @@
+{
+  "name": "@app/utils",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "lint": "eslint src/**/*.ts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@app/config": "workspace:^",
+    "@app/dto": "workspace:^",
+    "@app/types": "workspace:*",
+    "bcrypt": "^6.0.0",
+    "date-fns": "^4.1.0",
+    "joi": "^18.1.2",
+    "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/uuid": "^11.0.0",
+    "typescript": "^5.8.3"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./zodiac": "./dist/zodiac/index.js",
+    "./validators": "./dist/validators/index.js",
+    "./formatters": "./dist/formatters/index.js",
+    "./crypto": "./dist/crypto/index.js",
+    "./compatibility": "./dist/compatibility/index.js"
+  }
+}

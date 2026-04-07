@@ -1,11 +1,14 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { ConfigService } from '@nestjs/config';
 import mongoose from 'mongoose';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const configService = app.get(ConfigService)
+  const logger = new Logger('Bootstrap')
 
   mongoose.connection.on('connected', () => {
     console.log('Connected to MongoDB');
@@ -19,14 +22,25 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
     credentials: true,
   });
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true
-  }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      }
+    })
+  );
 
-  const port = process.env.AUTH_SERVICE_PORT || 3001;
+  const port = configService.get<number>('PORT') || 3001;
   await app.listen(port);
-  console.log(`Auth Service is running on: http://localhost:${port}`);
+
+  logger.log(`Authentication Service is running on: http://localhost:${port}`);
+  logger.log(`Health check available at: http://localhost:${port}/health`);
+  logger.log(`API Documentation: http://localhost:${port}/api/v1`);
 }
-bootstrap();
+bootstrap().catch((error) => {
+  Logger.error('Error starting server', error, 'Bootstrap');
+  process.exit(1);
+});
