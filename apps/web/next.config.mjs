@@ -44,6 +44,14 @@ const nextConfig = {
         destination: 'http://ws-gateway:3005/socket.io/:path*',
       },
       {
+        source: '/api/profile/:path*',
+        destination: 'http://api-auth:3001/profile/:path*',
+      },
+      {
+        source: '/api/chat/:path*',
+        destination: 'http://api-chat:3002/chat/:path*',
+      },
+      {
         source: '/api/:path*',
         destination: 'http://api-auth:3001/:path*',
       }

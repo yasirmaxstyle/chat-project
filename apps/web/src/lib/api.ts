@@ -52,7 +52,11 @@ class ApiClient {
       async (error) => {
         const originalRequest = error.config;
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        if (
+          error.response?.status === 401 && 
+          !originalRequest._retry && 
+          !originalRequest.url?.includes('/auth/refresh')
+        ) {
           originalRequest._retry = true;
 
           try {
@@ -91,7 +95,7 @@ class ApiClient {
   // --- Auth endpoints (Updated with custom baseURL) ---
 
   async login(data: LoginRequest): Promise<AxiosResponse<{ user: User; accessToken: string }>> {
-    const response = await this.client.post('/api/login', data, {
+    const response = await this.client.post('/auth/login', data, {
       baseURL: this.authBaseURL, // Overrides the default base URL
     });
     this.setAccessToken(response.data.accessToken);
@@ -99,7 +103,7 @@ class ApiClient {
   }
 
   async register(data: RegisterRequest): Promise<AxiosResponse<{ user: User; accessToken: string }>> {
-    const response = await this.client.post('/api/register', data, {
+    const response = await this.client.post('/auth/register', data, {
       baseURL: this.authBaseURL,
     });
     this.setAccessToken(response.data.accessToken);
@@ -124,19 +128,19 @@ class ApiClient {
   // --- Regular endpoints (Use default baseURL) ---
 
   async getMe(): Promise<AxiosResponse<User>> {
-    return this.client.get('/me');
+    return this.client.get('/profile');
   }
 
   // Profile endpoints
   async updateProfile(data: UpdateProfileRequest): Promise<AxiosResponse<User>> {
-    return this.client.patch('/me', data);
+    return this.client.put('/profile', data);
   }
 
   async uploadAvatar(file: File): Promise<AxiosResponse<{ url: string }>> {
     const formData = new FormData();
     formData.append('avatar', file);
 
-    return this.client.post('/me/avatar', formData, {
+    return this.client.post('/profile/avatar', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -149,11 +153,11 @@ class ApiClient {
     page = 1,
     limit = 20
   ): Promise<AxiosResponse<PaginatedResponse<ChatMessage>>> {
-    return this.client.get(`/messages?peerId=${peerId}&page=${page}&limit=${limit}`);
+    return this.client.get(`/conversations/${peerId}/messages?page=${page}&limit=${limit}`);
   }
 
   async sendMessage(data: SendMessageRequest): Promise<AxiosResponse<ChatMessage>> {
-    return this.client.post('/messages', data);
+    return this.client.post(`/conversations/${data.receiverId}/messages`, data);
   }
 
   async getConversations(): Promise<AxiosResponse<Conversation[]>> {
@@ -161,7 +165,7 @@ class ApiClient {
   }
 
   async markMessagesAsRead(peerId: string): Promise<AxiosResponse<void>> {
-    return this.client.patch(`/messages/read/${peerId}`);
+    return this.client.put(`/conversations/${peerId}/read`);
   }
 }
 
