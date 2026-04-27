@@ -8,10 +8,22 @@ export class ChatService {
     @Inject('CHAT_SERVICE') private readonly chatClient: ClientProxy,
   ) { }
 
-  async sendMessage(senderId: string, sendMessageDto: SendMessageDto) {
+  async getConversations(userId: string) {
+    return this.chatClient.send('get_conversations', { userId });
+  }
+
+  async getConversation(userId: string, conversationId: string) {
+    return this.chatClient.send('get_conversation', { userId, conversationId });
+  }
+
+  async startConversation(userId: string, body: any) {
+    return this.chatClient.send('start_conversation', { userId, ...body });
+  }
+
+  async sendMessage(senderId: string, conversationId: string, sendMessageDto: any) {
     const messagePayload = {
       senderId,
-      receiverId: sendMessageDto.receiverId,
+      conversationId, // Adjusted to use conversationId instead of direct receiverId if needed
       message: sendMessageDto.message,
       timeStamp: new Date(),
     };
@@ -19,10 +31,10 @@ export class ChatService {
     return this.chatClient.emit('message_sent', messagePayload)
   }
 
-  async getChatHistory(userId: string, otherUserId: string, page: number = 1, limit: number = 50) {
+  async getChatHistory(userId: string, conversationId: string, page: number = 1, limit: number = 50) {
     const payload = {
       userId,
-      otherUserId,
+      conversationId,
       page,
       limit
     }
@@ -30,9 +42,10 @@ export class ChatService {
     return this.chatClient.send('get_chat_history', payload)
   }
 
-  async markAsRead(userId: string, messageIds: string[]) {
+  async markAsRead(userId: string, conversationId: string, messageIds?: string[]) {
     const payload = {
       userId,
+      conversationId,
       messageIds,
     };
 

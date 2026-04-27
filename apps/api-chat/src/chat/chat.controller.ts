@@ -7,20 +7,53 @@ import {
   Param,
   Query,
   UseGuards,
-  Req
+  Req,
+  HttpCode,
+  HttpStatus
 } from "@nestjs/common";
 import { ChatService } from "./chat.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { SendMessageDto, MarkAsReadDto } from "../dto";
-@Controller('chat')
+
+@Controller()
 @UseGuards(JwtAuthGuard)
 export class ChatController {
   constructor(private readonly chatService: ChatService) { }
 
-  @Post('send')
-  async sendMessage(@Req() req: any, @Body() sendMessageDto: SendMessageDto) {
+  @Get('conversations')
+  async getConversations(@Req() req: any) {
+    return this.chatService.getConversations(req.user.id);
+  }
+
+  @Post('conversations')
+  @HttpCode(HttpStatus.CREATED)
+  async startConversation(@Req() req: any, @Body() body: any) {
+    return this.chatService.startConversation(req.user.id, body);
+  }
+
+  @Get('conversations/:id')
+  async getConversation(@Req() req: any, @Param('id') conversationId: string) {
+    return this.chatService.getConversation(req.user.id, conversationId);
+  }
+
+  @Get('conversations/:id/messages')
+  async getChatHistory(
+    @Req() req: any,
+    @Param('id') conversationId: string,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 50,
+  ) {
+    const userId = req.user.id;
+    return this.chatService.getChatHistory(userId, conversationId, page, limit);
+  }
+
+  @Post('conversations/:id/messages')
+  async sendMessage(
+    @Req() req: any, 
+    @Param('id') conversationId: string, 
+    @Body() body: any
+  ) {
     const senderId = req.user.id;
-    await this.chatService.sendMessage(senderId, sendMessageDto);
+    await this.chatService.sendMessage(senderId, conversationId, body);
 
     return {
       success: true,
@@ -28,25 +61,25 @@ export class ChatController {
     };
   }
 
-  @Get('history/:otherUserId')
-  async getChatHistory(
-    @Req() req: any,
-    @Param('otherUserId') otherUserId: string,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 50,
+  @Put('conversations/:id/read')
+  async markAsRead(
+    @Req() req: any, 
+    @Param('id') conversationId: string, 
+    @Body() body: any
   ) {
     const userId = req.user.id;
-    return this.chatService.getChatHistory(userId, otherUserId, page, limit);
-  }
-
-  @Put('read')
-  async markAsRead(@Req() req: any, @Body() markAsReadDto: MarkAsReadDto) {
-    const userId = req.user.id;
-    await this.chatService.markAsRead(userId, markAsReadDto.messageIds);
+    // Assuming body.messageIds might be optional if marking whole conversation as read
+    await this.chatService.markAsRead(userId, conversationId, body.messageIds);
 
     return {
       success: true,
       message: 'messages marked as read',
     };
+  }
+
+  @Post('upload/image')
+  @HttpCode(HttpStatus.OK)
+  async uploadImage(@Req() req: any, @Body() body: any) {
+    return { success: true, message: 'Not implemented - chat image uploaded' };
   }
 }
