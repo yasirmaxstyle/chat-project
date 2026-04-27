@@ -20,8 +20,15 @@ export class AuthService {
   async register(registerDto: RegisterDto) {
     const user = await this.userService.create(registerDto);
 
+    const payload: JwtPayload = {
+      sub: user._id!.toString(),
+      email: user.email,
+      username: user.username,
+    };
+
     return {
       message: "User registered successfully",
+      accessToken: this.jwtService.sign(payload),
       user: {
         id: user._id,
         email: user.email,
@@ -38,7 +45,7 @@ export class AuthService {
     };
 
     return {
-      access_token: this.jwtService.sign(payload),
+      accessToken: this.jwtService.sign(payload),
       user: {
         id: user._id!,
         email: user.email,

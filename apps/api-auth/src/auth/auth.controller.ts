@@ -33,11 +33,49 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get('profile')
-  getProfile(@Request() req: RequestWithUser) {
-    return {
-      user: req.user
-    }
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(@Request() req: RequestWithUser) {
+    // Relying on frontend to clear tokens for now
+    return { success: true, message: 'Logged out successfully' };
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh() {
+    return { success: true, message: 'Not implemented - refresh token logic' };
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(@Body() body: any) {
+    return { success: true, message: 'Not implemented - password reset email sent' };
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() body: any) {
+    return { success: true, message: 'Not implemented - password reset' };
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(@Body() body: any) {
+    return { success: true, message: 'Not implemented - email verified' };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(@Request() req: RequestWithUser, @Body() body: any) {
+    return { success: true, message: 'Not implemented - password changed' };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('profile-status')
+  async profileStatus(@Request() req: RequestWithUser) {
+    // Mock response for profile completeness status
+    return { success: true, data: { isComplete: true } };
   }
 
   @UseGuards(JwtAuthGuard)
