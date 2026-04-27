@@ -18,6 +18,12 @@ app.use('/auth', createProxyMiddleware({
   changeOrigin: true
 }));
 
+// Profile endpoints are handled by api-auth as well
+app.use('/profile', createProxyMiddleware({
+  target: 'http://api-auth:3001',
+  changeOrigin: true
+}));
+
 app.use('/chat', createProxyMiddleware({
   target: 'http://api-chat:3002', // Use docker container name
   changeOrigin: true
